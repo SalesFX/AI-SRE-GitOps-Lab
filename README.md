@@ -16,7 +16,7 @@ Lab GitOps local simulando um ambiente SRE similar ao de produção. O objetivo 
 
 | Componente | Função | Por que no lab | Em produção |
 |---|---|---|---|
-| GitLab CE | Controle de versão + CI/CD | Ambiente completo local sem custo | GitLab.com, GitHub Actions, etc |
+| GitLab.com | Controle de versão + CI/CD | Ambiente completo sem custo para projetos públicos | GitLab self-hosted, GitHub Actions, etc |
 | ArgoCD | Entrega contínua GitOps | Leve, fácil de instalar no Kind | Mesmo — é padrão de mercado |
 | Docker Registry v2 | Registry de containers | Simples, sem UI, zero overhead | Harbor, ECR, GCR, Artifact Registry |
 | Kind | Cluster Kubernetes local | Sobe em segundos, sem custo | EKS, GKE, AKS, OKE |
