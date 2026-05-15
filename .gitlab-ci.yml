@@ -144,3 +144,5 @@ smoke-test:
     - curl -sf -H "Host: demo.local" http://localhost/health | grep '"status":"healthy"'
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
+
+  //
