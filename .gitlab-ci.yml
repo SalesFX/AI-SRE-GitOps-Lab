@@ -143,8 +143,9 @@ smoke-test:
   needs: [update-helm-values]
   allow_failure: true
   script:
-    - kubectl rollout status deployment/demo -n demo --timeout=120s
-    - curl -sf -H "Host: demo.local" http://localhost/health | grep '"status":"healthy"'
+    - |
+      kubectl rollout status deployment/demo -n demo --timeout=120s
+      curl -sf -H "Host: demo.local" http://localhost/health | grep '"status":"healthy"'
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
 
