@@ -65,7 +65,9 @@ def after_request(response):
 
 @app.get("/health")
 def health():
-    return jsonify({"status": "healthy", "service": SERVICE_NAME, "version": APP_VERSION})
+    return jsonify(
+        {"status": "healthy", "service": SERVICE_NAME, "version": APP_VERSION}
+    )
 
 
 @app.get("/")
