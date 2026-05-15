@@ -35,7 +35,7 @@ dependency-list:
   allow_failure: true
   script:
     # Lab simplification: keep visibility of pinned deps without hitting vulnerability DBs/network scans.
-    - echo "requirements.txt:" && echo "-----------------" && cat app/requirements.txt
+    - echo "requirements.txt:" && echo "----------------" && cat app/requirements.txt
     - echo
     - echo "requirements-dev.txt:" && echo "--------------------" && cat app/requirements-dev.txt
 
