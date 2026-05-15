@@ -64,7 +64,7 @@ dockerfile-lint:
   image: alpine:3.19
   allow_failure: true
   script:
-    - wget -q -O /tmp/hadolint https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
+    - wget -q --timeout=30 -O /tmp/hadolint https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
     - chmod +x /tmp/hadolint
     - /tmp/hadolint app/Dockerfile
 
