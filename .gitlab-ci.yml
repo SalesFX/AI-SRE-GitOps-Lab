@@ -129,10 +129,11 @@ update-helm-values:
     - git config user.email "ci@gitlab.local"
     - git config user.name "GitLab CI"
   script:
-    - yq -i '.image.tag = strenv(IMAGE_TAG)' helm/demo-app/values.yaml
-    - git add helm/demo-app/values.yaml
-    - git commit -m "ci: deploy demo-app $IMAGE_TAG [skip ci]" || echo "No changes to commit"
-    - git push "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:main
+    - |
+      yq -i '.image.tag = strenv(IMAGE_TAG)' helm/demo-app/values.yaml
+      git add helm/demo-app/values.yaml
+      git commit -m "ci: deploy demo-app $IMAGE_TAG [skip ci]" || echo "No changes to commit"
+      git push "https://oauth2:${GITLAB_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:main
   rules:
     - if: $CI_COMMIT_BRANCH == "main"
 
