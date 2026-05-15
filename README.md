@@ -167,6 +167,20 @@ make status       # exibe estado do cluster (nodes, pods, apps ArgoCD)
 make destroy      # remove o cluster Kind
 ```
 
+## Configuração do GitLab Runner
+
+O runner local deve ser configurado com o executor `docker` e o socket do Docker montado como volume. Sem isso, o job `build` falha ao tentar conectar no daemon Docker.
+
+No `config.toml` do runner:
+
+```toml
+[runners.docker]
+  privileged = false
+  volumes = ["/var/run/docker.sock:/var/run/docker.sock", "/cache"]
+```
+
+> O pipeline usa Docker socket binding em vez de Docker-in-Docker (DinD) porque o runner local não sobe o serviço `docker:dind` corretamente sem modo privilegiado. Em produção com runners gerenciados, DinD com `privileged = true` é a abordagem recomendada.
+
 ## Scan de dependências
 
 O job `dependency-list` apenas lista `requirements.txt` e `requirements-dev.txt` sem fazer chamadas de rede ou consultar bancos de CVEs. Isso mantém o lab rápido e funcional offline.
