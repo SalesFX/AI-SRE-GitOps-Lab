@@ -1,7 +1,7 @@
 replicaCount: 2
 image:
   repository: localhost:8088/demo/demo-app
-  tag: 75eb6a36
+  tag: "93498890"
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 service:
