@@ -1,0 +1,37 @@
+hostname: harbor.local
+
+http:
+  port: 8088
+
+# TLS intentionally disabled for this local lab.
+# For production, enable https and distribute a trusted CA.
+# https:
+#   port: 443
+#   certificate: /your/certificate/path
+#   private_key: /your/private/key/path
+
+harbor_admin_password: Harbor12345
+
+database:
+  password: root123
+  max_idle_conns: 100
+  max_open_conns: 900
+
+data_volume: /mnt/c/Users/Lustrabits/Desktop/MEUS PROJETOS PESSOAIS/AI SRE GitOps Lab/harbor/data
+
+trivy:
+  ignore_unfixed: false
+  skip_update: false
+  offline_scan: false
+
+jobservice:
+  max_job_workers: 10
+
+log:
+  level: info
+  local:
+    rotate_count: 50
+    rotate_size: 200M
+    location: /mnt/c/Users/Lustrabits/Desktop/MEUS PROJETOS PESSOAIS/AI SRE GitOps Lab/harbor/logs
+
+_version: 2.11.0

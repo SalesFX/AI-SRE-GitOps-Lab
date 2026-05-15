@@ -1,0 +1,12 @@
+services:
+  registry:
+    image: registry:2.8.3
+    container_name: harbor-registry-http
+    restart: unless-stopped
+    ports:
+      - "8088:5000"
+    volumes:
+      - harbor-registry-data:/var/lib/registry
+
+volumes:
+  harbor-registry-data:

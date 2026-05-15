@@ -13,6 +13,8 @@ default:
     - local
   artifacts:
     expire_in: 7 days
+  variables:
+    GIT_STRATEGY: clone
 
 cache:
   key:

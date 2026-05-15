@@ -1,0 +1,22 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: ai-sre-lab
+nodes:
+  - role: control-plane
+    labels:
+      ingress-ready: "true"
+    extraPortMappings:
+      - containerPort: 80
+        hostPort: 80
+        protocol: TCP
+      - containerPort: 443
+        hostPort: 443
+        protocol: TCP
+  - role: worker
+  - role: worker
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.grpc.v1.cri".registry.mirrors."localhost:8088"]
+      endpoint = ["http://host.docker.internal:8088"]
+    [plugins."io.containerd.grpc.v1.cri".registry.mirrors."harbor.local:8088"]
+      endpoint = ["http://host.docker.internal:8088"]
