@@ -87,12 +87,8 @@ test:
 build:
   stage: build
   image: docker:26
-  services:
-    - name: docker:26-dind
-      command: ["--insecure-registry=host.docker.internal:8088"]
   variables:
-    DOCKER_HOST: tcp://docker:2375
-    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: unix:///var/run/docker.sock
     IMAGE_REPOSITORY: host.docker.internal:8088/demo/demo-app
   script:
     - docker build -t "$IMAGE_REPOSITORY:$IMAGE_TAG" app
