@@ -1,6 +1,14 @@
 # AI SRE GitOps Lab
 
-Lab GitOps local simulando um ambiente SRE similar ao de produção.
+Lab GitOps local simulando um ambiente SRE similar ao de produção. O objetivo é demonstrar um fluxo completo de engenharia de confiabilidade: do commit ao deploy automatizado, com observabilidade, chaos engineering e rollback.
+
+## O que este projeto demonstra
+
+- Pipeline CI/CD completo com lint, testes, análise de segurança e build de imagem
+- Entrega contínua GitOps com ArgoCD (deploy automático ao atualizar o Helm chart)
+- Registry privado de containers com Harbor
+- Observabilidade com métricas (Prometheus + Grafana) e logs (Loki + Alloy)
+- Simulação de falhas e rollback automatizado via Helm
 
 ## Stack
 
@@ -8,39 +16,156 @@ Lab GitOps local simulando um ambiente SRE similar ao de produção.
 |---|---|
 | GitLab CE | Controle de versão + CI/CD |
 | ArgoCD | Entrega contínua GitOps |
-| Harbor | Registry de containers |
+| Harbor | Registry privado de containers |
 | Kind | Cluster Kubernetes local |
-| Helm | Empacotamento de aplicações |
+| Helm | Empacotamento e versionamento da aplicação |
 | Prometheus + Grafana | Métricas + dashboards |
-| Loki + Alloy | Agregação de logs |
+| Loki + Alloy | Agregação e visualização de logs |
+
+## Pré-requisitos
+
+Instale as ferramentas abaixo antes de começar:
+
+| Ferramenta | Versão mínima | Instalação |
+|---|---|---|
+| Docker Desktop | 24+ | https://docs.docker.com/get-docker/ |
+| Kind | 0.23+ | https://kind.sigs.k8s.io/docs/user/quick-start/#installation |
+| kubectl | 1.29+ | https://kubernetes.io/docs/tasks/tools/ |
+| Helm | 3.15+ | https://helm.sh/docs/intro/install/ |
+| make | qualquer | Incluído no Linux/macOS. Windows: via [chocolatey](https://chocolatey.org/) (`choco install make`) |
+
+> No Windows, execute os comandos no Git Bash ou WSL2.
+
+## Estrutura do projeto
+
+```
+.
+├── app/                  # Aplicação demo (Python/Flask)
+│   ├── main.py           # Endpoints: /, /health, /status, /slow, /error, /metrics
+│   ├── tests/            # Testes pytest
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── requirements-dev.txt
+├── helm/demo-app/        # Helm chart da aplicação
+├── argocd/               # Manifesto ArgoCD Application
+├── harbor/               # Configuração do registry Harbor
+├── monitoring/           # Valores Helm para Prometheus, Grafana, Loki, Alloy
+├── kind/                 # Configuração do cluster Kind
+├── scripts/              # Scripts auxiliares
+│   ├── setup.sh          # Bootstrap completo do lab
+│   ├── port-forward.sh   # Expõe todos os serviços localmente
+│   ├── chaos.sh          # Simula falha na aplicação
+│   └── rollback.sh       # Reverte para o release Helm anterior
+├── .gitlab-ci.yml        # Pipeline CI/CD
+└── Makefile              # Comandos de automação
+```
 
 ## Início rápido
 
+### 1. Provisionar o lab
+
 ```bash
-make setup        # provisiona cluster Kind, Harbor, ArgoCD, stack de monitoramento
-make port-forward # expõe os serviços localmente
+make setup
 ```
 
-Veja `scripts/setup.sh` para a sequência completa de bootstrap.
+Esse comando executa `scripts/setup.sh` na seguinte ordem:
+1. Sobe o Harbor (registry) via Docker Compose
+2. Cria o cluster Kind
+3. Instala o NGINX Ingress Controller
+4. Instala o ArgoCD
+5. Instala a stack de monitoramento (Prometheus, Loki, Alloy, Grafana)
+6. Aplica o manifesto ArgoCD Application
 
-## Pipeline CI
+### 2. Configurar o arquivo hosts
+
+Adicione a entrada abaixo no seu arquivo hosts para acessar a aplicação pelo domínio:
+
+- **Linux/macOS:** `/etc/hosts`
+- **Windows:** `C:\Windows\System32\drivers\etc\hosts`
+
+```
+127.0.0.1 demo.local
+```
+
+### 3. Expor os serviços localmente
+
+```bash
+make port-forward
+```
+
+### 4. Acessar os serviços
+
+| Serviço | URL | Credenciais padrão |
+|---|---|---|
+| Aplicação | `http://demo.local` | — |
+| ArgoCD | `http://localhost:8080` | `admin` / senha gerada (veja abaixo) |
+| Grafana | `http://localhost:3000` | `admin` / `admin` |
+| Prometheus | `http://localhost:9090` | — |
+| Harbor | `http://localhost:8088` | `admin` / `Harbor12345` |
+
+Para obter a senha inicial do ArgoCD:
+
+```bash
+kubectl get secret argocd-initial-admin-secret -n argocd \
+  -o jsonpath="{.data.password}" | base64 -d
+```
+
+## Pipeline CI/CD
+
+O pipeline é disparado a cada push na branch `main` e segue o fluxo:
 
 ```
 test → build → deploy → verify
 ```
 
-| Job | O que faz |
-|---|---|
-| `lint` | ruff check + format |
-| `dependency-list` | lista dependências fixadas (veja nota abaixo) |
-| `sast` | análise estática com bandit |
-| `helm-lint` | helm lint + dry-run de template |
-| `dockerfile-lint` | hadolint |
-| `test` | pytest + cobertura ≥ 80% |
-| `build` | docker build + push para o Harbor |
-| `image-scan` | scan Trivy CRITICAL/HIGH |
-| `update-helm-values` | patch yq + git push → sync ArgoCD |
-| `smoke-test` | kubectl rollout + verificação /health |
+| Job | Stage | O que faz |
+|---|---|---|
+| `lint` | test | ruff check + format |
+| `dependency-list` | test | lista dependências fixadas sem scan de rede |
+| `sast` | test | análise estática com bandit |
+| `helm-lint` | test | helm lint + dry-run de template |
+| `dockerfile-lint` | test | hadolint no Dockerfile |
+| `test` | test | pytest + cobertura ≥ 80% |
+| `build` | build | docker build + push para o Harbor |
+| `image-scan` | build | scan Trivy CRITICAL/HIGH |
+| `update-helm-values` | deploy | atualiza tag da imagem no Helm via yq + git push |
+| `smoke-test` | verify | kubectl rollout + verificação `/health` |
+
+O job `update-helm-values` faz um commit no repositório atualizando `helm/demo-app/values.yaml` com a nova tag da imagem. O ArgoCD detecta essa mudança e sincroniza automaticamente o deploy no cluster.
+
+## Chaos & rollback
+
+Simule uma falha e reverta:
+
+```bash
+bash scripts/chaos.sh    # força a aplicação a retornar erros 500
+bash scripts/rollback.sh # reverte para o release Helm anterior
+```
+
+## Monitoramento
+
+Dashboards são provisionados automaticamente a partir de `monitoring/grafana/dashboards/`.
+
+Métricas expostas pela aplicação em `/metrics` (formato Prometheus):
+- `demo_app_http_requests_total` — total de requisições por método, endpoint e status
+- `demo_app_http_request_duration_seconds` — latência das requisições
+
+## Comandos disponíveis
+
+```bash
+make setup        # provisiona tudo do zero
+make port-forward # expõe os serviços localmente
+make cluster      # cria apenas o cluster Kind
+make ingress      # instala o NGINX Ingress Controller
+make argocd       # instala o ArgoCD
+make monitoring   # instala Prometheus, Loki, Alloy, Grafana
+make harbor       # sobe o Harbor via Docker Compose
+make build        # build local da imagem Docker
+make push         # push da imagem para o Harbor
+make deploy       # deploy manual via Helm
+make status       # exibe estado do cluster (nodes, pods, apps ArgoCD)
+make destroy      # remove o cluster Kind
+```
 
 ## Scan de dependências
 
@@ -63,19 +188,3 @@ dependency-scan:
 ```
 
 `pip-audit` consulta o banco de vulnerabilidades [OSV](https://osv.dev). É preciso, mas lento em ambientes com restrições de rede — não adequado para um lab local.
-
-## Chaos & rollback
-
-```bash
-bash scripts/chaos.sh    # simula falha
-bash scripts/rollback.sh # reverte para o release Helm anterior
-```
-
-## Monitoramento
-
-- Grafana: `http://localhost:3000`
-- Prometheus: `http://localhost:9090`
-- ArgoCD: `http://localhost:8080`
-- Harbor: `http://localhost:8088`
-
-Dashboards são provisionados automaticamente a partir de `monitoring/grafana/dashboards/`.

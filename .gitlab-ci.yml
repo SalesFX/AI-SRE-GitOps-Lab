@@ -53,7 +53,9 @@ sast:
 
 helm-lint:
   stage: test
-  image: alpine/helm:3.15.4
+  image:
+    name: alpine/helm:3.15.4
+    entrypoint: [""]
   script:
     - helm lint helm/demo-app/
     - helm template demo helm/demo-app/ --debug > /dev/null
