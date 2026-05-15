@@ -10,6 +10,8 @@ Lab GitOps local simulando um ambiente SRE similar ao de produção. O objetivo 
 - Observabilidade com métricas (Prometheus + Grafana) e logs (Loki + Alloy)
 - Simulação de falhas e rollback automatizado via Helm
 
+> A aplicação demo é uma API REST em Python/Flask sem interface visual. O foco do projeto é a infraestrutura e o fluxo DevOps/SRE ao redor dela.
+
 ## Stack
 
 | Componente | Função |
