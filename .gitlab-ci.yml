@@ -62,12 +62,12 @@ helm-lint:
 
 dockerfile-lint:
   stage: test
-  image:
-    name: hadolint/hadolint:latest
-    entrypoint: [""]
+  image: alpine:3.19
   allow_failure: true
   script:
-    - hadolint app/Dockerfile
+    - wget -q -O /tmp/hadolint https://github.com/hadolint/hadolint/releases/download/v2.12.0/hadolint-Linux-x86_64
+    - chmod +x /tmp/hadolint
+    - /tmp/hadolint app/Dockerfile
 
 test:
   stage: test

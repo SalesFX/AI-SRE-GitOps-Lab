@@ -36,6 +36,18 @@ Instale as ferramentas abaixo antes de começar:
 
 > No Windows, execute os comandos no Git Bash ou WSL2.
 
+### Configurar o Docker para o registry HTTP
+
+O Harbor roda em HTTP. Adicione o registry como insecure no Docker daemon antes de iniciar o lab.
+
+No Docker Desktop: **Settings → Docker Engine**, adicione ao JSON:
+
+```json
+"insecure-registries": ["host.docker.internal:8088", "localhost:8088"]
+```
+
+Clique em **Apply & Restart**.
+
 ## Estrutura do projeto
 
 ```
