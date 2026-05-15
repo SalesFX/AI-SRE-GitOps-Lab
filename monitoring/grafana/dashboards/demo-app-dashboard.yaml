@@ -14,34 +14,12 @@ data:
       "refresh": "10s",
       "panels": [
         {
-          "type": "timeseries",
-          "title": "Request rate",
-          "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 },
+          "type": "stat",
+          "title": "Error Rate (5xx)",
+          "gridPos": { "x": 0, "y": 0, "w": 6, "h": 6 },
           "targets": [
             {
-              "expr": "sum(rate(demo_app_http_requests_total[1m])) by (status)",
-              "legendFormat": "{{status}}"
-            }
-          ]
-        },
-        {
-          "type": "timeseries",
-          "title": "P95 latency",
-          "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 },
-          "targets": [
-            {
-              "expr": "histogram_quantile(0.95, sum(rate(demo_app_http_request_duration_seconds_bucket[5m])) by (le))",
-              "legendFormat": "p95"
-            }
-          ]
-        },
-        {
-          "type": "timeseries",
-          "title": "Error rate (5xx)",
-          "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
-          "targets": [
-            {
-              "expr": "sum(rate(demo_app_http_requests_total{status=~\"5..\"}[1m])) / sum(rate(demo_app_http_requests_total[1m]))",
+              "expr": "sum(rate(demo_app_http_requests_total{status=~\"5..\"}[1m])) / sum(rate(demo_app_http_requests_total[1m])) or vector(0)",
               "legendFormat": "error rate"
             }
           ],
@@ -57,12 +35,38 @@ data:
                 ]
               }
             }
-          }
+          },
+          "options": { "colorMode": "background" }
+        },
+        {
+          "type": "stat",
+          "title": "P95 Latency",
+          "gridPos": { "x": 6, "y": 0, "w": 6, "h": 6 },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.95, sum(rate(demo_app_http_request_duration_seconds_bucket[5m])) by (le))",
+              "legendFormat": "p95"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "yellow", "value": 0.5 },
+                  { "color": "red", "value": 2 }
+                ]
+              }
+            }
+          },
+          "options": { "colorMode": "background" }
         },
         {
           "type": "stat",
           "title": "Pods Running (demo)",
-          "gridPos": { "x": 12, "y": 8, "w": 6, "h": 8 },
+          "gridPos": { "x": 12, "y": 0, "w": 6, "h": 6 },
           "targets": [
             {
               "expr": "count(kube_pod_status_phase{namespace=\"demo\", phase=\"Running\"})",
@@ -79,12 +83,13 @@ data:
                 ]
               }
             }
-          }
+          },
+          "options": { "colorMode": "background" }
         },
         {
           "type": "stat",
           "title": "Nodes Ready",
-          "gridPos": { "x": 18, "y": 8, "w": 6, "h": 8 },
+          "gridPos": { "x": 18, "y": 0, "w": 6, "h": 6 },
           "targets": [
             {
               "expr": "count(kube_node_status_condition{condition=\"Ready\", status=\"true\"})",
@@ -101,12 +106,24 @@ data:
                 ]
               }
             }
-          }
+          },
+          "options": { "colorMode": "background" }
+        },
+        {
+          "type": "timeseries",
+          "title": "Request Rate",
+          "gridPos": { "x": 0, "y": 6, "w": 24, "h": 8 },
+          "targets": [
+            {
+              "expr": "sum(rate(demo_app_http_requests_total[1m])) by (status)",
+              "legendFormat": "{{status}}"
+            }
+          ]
         },
         {
           "type": "timeseries",
           "title": "CPU Usage (demo pods)",
-          "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+          "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
           "targets": [
             {
               "expr": "sum(rate(container_cpu_usage_seconds_total{namespace=\"demo\", container!=\"\"}[2m])) by (pod)",
@@ -118,7 +135,7 @@ data:
         {
           "type": "timeseries",
           "title": "Memory Usage (demo pods)",
-          "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+          "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
           "targets": [
             {
               "expr": "sum(container_memory_working_set_bytes{namespace=\"demo\", container!=\"\"}) by (pod)",

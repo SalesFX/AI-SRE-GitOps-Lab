@@ -2,27 +2,85 @@
 
 Lab GitOps local simulando um ambiente SRE similar ao de produção. O objetivo é demonstrar um fluxo completo de engenharia de confiabilidade: do commit ao deploy automatizado, com observabilidade, chaos engineering e rollback.
 
+> A aplicação demo é uma API REST em Python/Flask sem interface visual. O foco do projeto é a infraestrutura e o fluxo DevOps/SRE ao redor dela.
+
 ## O que este projeto demonstra
 
 - Pipeline CI/CD completo com lint, testes, análise de segurança e build de imagem
 - Entrega contínua GitOps com ArgoCD (deploy automático ao atualizar o Helm chart)
-- Registry privado de containers com Harbor
+- Registry privado de containers com Docker Registry v2
 - Observabilidade com métricas (Prometheus + Grafana) e logs (Loki + Alloy)
-- Simulação de falhas e rollback automatizado via Helm
-
-> A aplicação demo é uma API REST em Python/Flask sem interface visual. O foco do projeto é a infraestrutura e o fluxo DevOps/SRE ao redor dela.
+- Simulação de falhas e rollback automatizado via GitOps
 
 ## Stack
 
-| Componente | Função |
-|---|---|
-| GitLab CE | Controle de versão + CI/CD |
-| ArgoCD | Entrega contínua GitOps |
-| Harbor | Registry privado de containers |
-| Kind | Cluster Kubernetes local |
-| Helm | Empacotamento e versionamento da aplicação |
-| Prometheus + Grafana | Métricas + dashboards |
-| Loki + Alloy | Agregação e visualização de logs |
+| Componente | Função | Por que no lab | Em produção |
+|---|---|---|---|
+| GitLab CE | Controle de versão + CI/CD | Ambiente completo local sem custo | GitLab.com, GitHub Actions, etc |
+| ArgoCD | Entrega contínua GitOps | Leve, fácil de instalar no Kind | Mesmo — é padrão de mercado |
+| Docker Registry v2 | Registry de containers | Simples, sem UI, zero overhead | Harbor, ECR, GCR, Artifact Registry |
+| Kind | Cluster Kubernetes local | Sobe em segundos, sem custo | EKS, GKE, AKS, OKE |
+| Helm | Empacotamento da aplicação | Mesmo — é padrão de mercado | Mesmo |
+| Prometheus + Grafana | Métricas + dashboards | Mesmo stack usado em produção | Mesmo, ou managed (Grafana Cloud) |
+| Loki + Alloy | Agregação de logs | Mesmo stack usado em produção | Mesmo, ou managed (Grafana Cloud) |
+
+## Screenshots
+
+### Pipeline CI/CD verde
+
+![Pipeline verde](docs/screenshots/gitlab-pipeline-green.png)
+
+Todos os jobs passando. O pipeline roda a cada push na branch `main`.
+
+### Build e push da imagem
+
+![Job build](docs/screenshots/gitlab-job-build-push.png)
+
+O job `build` constrói a imagem Docker e faz push para o registry local com a tag do commit SHA.
+
+### ArgoCD — app sincronizada
+
+![ArgoCD synced](docs/screenshots/argocd-app-synced.png)
+
+O ArgoCD detecta a mudança no `values.yaml` e sincroniza automaticamente o deploy no cluster.
+
+### ArgoCD — árvore de recursos
+
+![ArgoCD resource tree](docs/screenshots/argocd-resource-tree.png)
+
+Visão completa dos recursos Kubernetes gerenciados pelo ArgoCD: Deployment, Service, Ingress e ServiceMonitor.
+
+### Cluster — nodes e pods
+
+![Nodes](docs/screenshots/kubectl-nodes.png)
+
+![Pods demo](docs/screenshots/kubectl-pods-demo.png)
+
+![Pods all](docs/screenshots/kubectl-get-pods-A.png)
+
+### Grafana — baseline (operação normal)
+
+![Grafana baseline](docs/screenshots/grafana-dashboard-baseline.png)
+
+Dashboard com error rate zero, latência baixa, pods e nodes verdes.
+
+### Grafana — chaos (falha simulada)
+
+![Grafana chaos](docs/screenshots/grafana-chaos-error-spike.png)
+
+Error rate subindo para vermelho após rodar `scripts/chaos.sh`. O painel usa thresholds: verde < 1%, amarelo < 5%, vermelho ≥ 5%.
+
+![Grafana normalizing](docs/screenshots/grafana-chaos-normalizing.png)
+
+Error rate caindo após parar o chaos.
+
+### Grafana — recuperado após rollback
+
+![Grafana recovered](docs/screenshots/grafana-chaos-recovered.png)
+
+Sistema normalizado após o rollback. Error rate zerado, tudo verde.
+
+---
 
 ## Pré-requisitos
 
@@ -40,7 +98,7 @@ Instale as ferramentas abaixo antes de começar:
 
 ### Configurar o Docker para o registry HTTP
 
-O Harbor roda em HTTP. Adicione o registry como insecure no Docker daemon antes de iniciar o lab.
+O registry roda em HTTP. Adicione-o como insecure no Docker daemon antes de iniciar o lab.
 
 No Docker Desktop: **Settings → Docker Engine**, adicione ao JSON:
 
@@ -50,10 +108,14 @@ No Docker Desktop: **Settings → Docker Engine**, adicione ao JSON:
 
 Clique em **Apply & Restart**.
 
+> Em produção, o registry sempre rodaria com TLS. O HTTP é uma simplificação do lab para evitar a geração e configuração de certificados locais.
+
 ## Estrutura do projeto
 
 ```
 .
+├── .ai/                  # Contexto para assistentes de IA (arquitetura, glossário, runbooks)
+├── .claude/agents/       # Agentes especializados para o Claude (cicd, sre, infra, etc)
 ├── app/                  # Aplicação demo (Python/Flask)
 │   ├── main.py           # Endpoints: /, /health, /status, /slow, /error, /metrics
 │   ├── tests/            # Testes pytest
@@ -62,7 +124,7 @@ Clique em **Apply & Restart**.
 │   └── requirements-dev.txt
 ├── helm/demo-app/        # Helm chart da aplicação
 ├── argocd/               # Manifesto ArgoCD Application
-├── harbor/               # Configuração do registry Harbor
+├── harbor/               # Configuração do registry (Docker Registry v2)
 ├── monitoring/           # Valores Helm para Prometheus, Grafana, Loki, Alloy
 ├── kind/                 # Configuração do cluster Kind
 ├── scripts/              # Scripts auxiliares
@@ -71,8 +133,11 @@ Clique em **Apply & Restart**.
 │   ├── chaos.sh          # Simula falha na aplicação
 │   └── rollback.sh       # Reverte para o release Helm anterior
 ├── .gitlab-ci.yml        # Pipeline CI/CD
+├── CLAUDE.md             # Contexto geral do projeto para o Claude
 └── Makefile              # Comandos de automação
 ```
+
+> As pastas `.ai/` e `.claude/` contêm contexto para assistentes de IA usados durante o desenvolvimento do lab. Não fazem parte do fluxo de deploy — podem ser ignoradas para fins de execução do projeto.
 
 ## Início rápido
 
@@ -83,7 +148,7 @@ make setup
 ```
 
 Esse comando executa `scripts/setup.sh` na seguinte ordem:
-1. Sobe o Harbor (registry) via Docker Compose
+1. Sobe o registry via Docker Compose
 2. Cria o cluster Kind
 3. Instala o NGINX Ingress Controller
 4. Instala o ArgoCD
@@ -116,7 +181,7 @@ make port-forward
 | Grafana | `http://localhost:3000` | `admin` / `admin` |
 | Prometheus | `http://localhost:9090` | — |
 | AlertManager | `http://localhost:9093` | — |
-| Harbor | `http://localhost:8088` | `admin` / `Harbor12345` |
+| Registry | `http://localhost:8088` | — |
 
 Para obter a senha inicial do ArgoCD:
 
@@ -133,17 +198,17 @@ O pipeline é disparado a cada push na branch `main` e segue o fluxo:
 test → build → deploy
 ```
 
-| Job | Stage | O que faz |
-|---|---|---|
-| `lint` | test | ruff check + format |
-| `dependency-list` | test | lista dependências fixadas sem scan de rede |
-| `sast` | test | análise estática com bandit |
-| `helm-lint` | test | helm lint + dry-run de template |
-| `dockerfile-lint` | test | hadolint no Dockerfile |
-| `test` | test | pytest + cobertura ≥ 80% |
-| `build` | build | docker build + push para o Harbor |
-| `image-scan` | build | scan Trivy CRITICAL/HIGH |
-| `update-helm-values` | deploy | atualiza tag da imagem no Helm via yq + git push |
+| Job | Stage | O que faz | Em produção |
+|---|---|---|---|
+| `lint` | test | ruff check + format | Mesmo |
+| `dependency-list` | test | lista dependências fixadas sem scan de rede | `pip-audit` contra OSV |
+| `sast` | test | análise estática com bandit | Mesmo + GitLab SAST nativo |
+| `helm-lint` | test | helm lint + dry-run de template | Mesmo |
+| `dockerfile-lint` | test | hadolint no Dockerfile | Mesmo |
+| `test` | test | pytest + cobertura ≥ 80% | Mesmo |
+| `build` | build | docker build + push para o registry | Mesmo, com DinD privilegiado |
+| `image-scan` | build | scan Trivy CRITICAL/HIGH | Mesmo, com `--exit-code 1` bloqueando deploy |
+| `update-helm-values` | deploy | atualiza tag da imagem no Helm via yq + git push | Push para repo GitOps separado |
 
 O job `update-helm-values` faz um commit no repositório atualizando `helm/demo-app/values.yaml` com a nova tag da imagem. O ArgoCD detecta essa mudança e sincroniza automaticamente o deploy no cluster.
 
@@ -156,9 +221,13 @@ O job `update-helm-values` faz um commit no repositório atualizando `helm/demo-
 Simule uma falha e reverta:
 
 ```bash
-bash scripts/chaos.sh    # gera tráfego de erro e latência para demo no Grafana
-bash scripts/rollback.sh # faz git revert do último commit e push — ArgoCD sincroniza automaticamente
+bash scripts/chaos.sh --rounds 50  # gera tráfego de erro e latência para demo no Grafana
+bash scripts/rollback.sh           # faz git revert do último commit e push — ArgoCD sincroniza automaticamente
 ```
+
+O `rollback.sh` faz um `git revert` do último commit e push para o repositório. O ArgoCD detecta a mudança e sincroniza o deploy com a versão anterior — sem intervenção manual no cluster.
+
+> Em produção, o rollback seria feito da mesma forma via GitOps, ou via `helm rollback` diretamente no cluster em situações de emergência.
 
 ## Monitoramento
 
@@ -177,9 +246,9 @@ make cluster      # cria apenas o cluster Kind
 make ingress      # instala o NGINX Ingress Controller
 make argocd       # instala o ArgoCD
 make monitoring   # instala Prometheus, Loki, Alloy, Grafana
-make harbor       # sobe o Harbor via Docker Compose
+make harbor       # sobe o registry via Docker Compose
 make build        # build local da imagem Docker
-make push         # push da imagem para o Harbor
+make push         # push da imagem para o registry
 make deploy       # deploy manual via Helm
 make status       # exibe estado do cluster (nodes, pods, apps ArgoCD)
 make destroy      # remove o cluster Kind

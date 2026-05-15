@@ -1,11 +1,32 @@
+# Python
 .venv/
 venv/
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
+.coverage
+coverage.xml
+.ruff_cache/
+
+# IDEs
 .idea/
 .vscode/
+
+# Env
 .env
 *.log
+
+# CI artifacts
+bandit-report.json
+trivy-report.json
+
+# Harbor / registry
 harbor/common/
 harbor/data/
+harbor/logs/
+harbor/official/
+
+# OS
+.DS_Store
+Thumbs.db
