@@ -113,6 +113,7 @@ make port-forward
 | ArgoCD | `http://localhost:8080` | `admin` / senha gerada (veja abaixo) |
 | Grafana | `http://localhost:3000` | `admin` / `admin` |
 | Prometheus | `http://localhost:9090` | — |
+| AlertManager | `http://localhost:9093` | — |
 | Harbor | `http://localhost:8088` | `admin` / `Harbor12345` |
 
 Para obter a senha inicial do ArgoCD:
@@ -127,7 +128,7 @@ kubectl get secret argocd-initial-admin-secret -n argocd \
 O pipeline é disparado a cada push na branch `main` e segue o fluxo:
 
 ```
-test → build → deploy → verify
+test → build → deploy
 ```
 
 | Job | Stage | O que faz |
@@ -141,17 +142,20 @@ test → build → deploy → verify
 | `build` | build | docker build + push para o Harbor |
 | `image-scan` | build | scan Trivy CRITICAL/HIGH |
 | `update-helm-values` | deploy | atualiza tag da imagem no Helm via yq + git push |
-| `smoke-test` | verify | kubectl rollout + verificação `/health` |
 
 O job `update-helm-values` faz um commit no repositório atualizando `helm/demo-app/values.yaml` com a nova tag da imagem. O ArgoCD detecta essa mudança e sincroniza automaticamente o deploy no cluster.
+
+> Neste laboratório, o `values.yaml` é atualizado no mesmo repositório para simplificar a demonstração. Em ambientes produtivos, a prática recomendada é separar o repositório da aplicação do repositório GitOps, onde ficam os manifests Helm/Kubernetes consumidos pelo ArgoCD.
+
+> O smoke-test (verificação pós-deploy via `kubectl rollout status` + `/health`) foi omitido pois requer kubeconfig injetado no CI. Em produção, o kubeconfig seria disponibilizado via variável protegida no GitLab e o ArgoCD já realiza health checks nativos como camada de verificação.
 
 ## Chaos & rollback
 
 Simule uma falha e reverta:
 
 ```bash
-bash scripts/chaos.sh    # força a aplicação a retornar erros 500
-bash scripts/rollback.sh # reverte para o release Helm anterior
+bash scripts/chaos.sh    # gera tráfego de erro e latência para demo no Grafana
+bash scripts/rollback.sh # faz git revert do último commit e push — ArgoCD sincroniza automaticamente
 ```
 
 ## Monitoramento

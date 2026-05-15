@@ -4,7 +4,7 @@
 A local GitOps lab simulating a production-like SRE environment. Stack: GitLab CI, ArgoCD, Harbor, Kind (Kubernetes), Helm, Prometheus/Grafana/Loki/Alloy.
 
 ## Project structure
-- `app/` — Python FastAPI demo app with tests
+- `app/` — Python Flask demo app with tests
 - `helm/demo-app/` — Helm chart deployed via ArgoCD
 - `argocd/` — ArgoCD Application manifest
 - `harbor/` — Local container registry setup
